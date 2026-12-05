@@ -37,6 +37,7 @@ import { inspectionDecision } from "./inspection-agent.mjs";
 import { saveTurnReview } from "./stockout-kpi.mjs";
 import { hypeDecision } from "./event-production.mjs";
 import { packingHandoffs } from "./packing-handoffs.mjs";
+import { policyDecision } from "./policy.mjs";
 
 const SOURCES = ["agent.mjs", "strata.mjs", "env.mjs", "inbox-records.mjs", "inspection-agent.mjs", "stockout-kpi.mjs", "../package.json", "../package-lock.json"]; // 이 프로그램을 이루는 소스 파일. 파일을 나눴으면 여기에 더한다(호출마다 싣는 해시에 든다)
 const TABLES = []; // handle이 볼 그 시즌의 표 이름. 예: ["sales_daily"]. 표 목록은 client.yearTables(id). 턴마다 다시 읽는다
@@ -121,7 +122,12 @@ export async function handle(input, options = {}) {
   try { hype = hypeDecision(input, records); } catch (e) { console.error(`[하입 발주 판단 보류] ${e?.message ?? e}`); }
   let handoffs = [];
   try { handoffs = packingHandoffs(input, records, []); } catch (e) { console.error(`[패킹리스트 넘기기 보류] ${e?.message ?? e}`); }
-  return { records, levers: {}, actions: [...actions, ...hype.actions], handoffs, memory: { prioritySku, hype: hype.memory } };
+  // 정책 주입(policy.mjs): 회사·판매·마케팅·재고·생산 정책과 시즌 말 재고·품절 대응. 하입 신호가 잡혔거나 하입 발주가 난 품번은 건드리지 않고, 실패해도 나머지 조치는 그대로 보낸다.
+  let wind = { levers: {}, actions: [], memory: input.memory?.seasonEnd ?? null };
+  const hypeSkus = [...hype.actions.map((a) => a.sku_id), ...(hype.memory?.orders ?? []).map((k) => String(k).split("|")[0]), ...(hype.memory?.events ?? []).map((e) => e?.sku)].filter(Boolean);
+  try { wind = policyDecision(input, { skipSkuIds: hypeSkus }); } catch (e) { console.error(`[정책 주입 보류] ${e?.message ?? e}`); }
+  const windActions = wind.actions.map((a) => ({ ...a, reason: String(a.reason ?? "").slice(0, 300) }));
+  return { records, levers: wind.levers ?? {}, actions: [...actions, ...hype.actions, ...windActions], handoffs, memory: { prioritySku, hype: hype.memory, seasonEnd: wind.memory } };
 }
 
 async function readTable(client, id, table) {
