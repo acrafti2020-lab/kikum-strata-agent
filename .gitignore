@@ -1,0 +1,8 @@
+.env
+node_modules/
+.DS_Store
+*.csv
+*.xlsx
+*.xls
+/private/
+/practice-data/

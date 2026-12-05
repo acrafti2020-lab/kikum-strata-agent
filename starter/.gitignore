@@ -1,0 +1,11 @@
+# 노트북마다 따로 두는 파일(팀 저장소로 주고받지 않는다)
+# memory 저장 파일과 실행 id: 노트북마다 다르다. 저장소로 딸려 가면 다른 노트북이 이 노트북의 실행을 잇는 것으로 보인다
+.strata-state.json
+.strata-state.json.run
+# dump가 만든 지난 시즌 서류(회사 자료): 팀 밖으로 나가지 않게
+dump-*.md
+# dump가 handle 입력으로 함께 적은 파일(지난 시즌 서류가 들어 있다)
+input-*.json
+# try.mjs state > state.json으로 남긴 팀 상태: 팀 밖으로 나가지 않게
+state.json
+.strata-kpi/

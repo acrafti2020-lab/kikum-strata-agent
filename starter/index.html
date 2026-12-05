@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>STRATA 스타터</title>
+<style>
+  :root { --bg: #fff; --fg: #1a1a1a; --muted: #666; --line: #e5e5e5; --accent: #1f3a8a; --bad: #b42318; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #141414; --fg: #eee; --muted: #999; --line: #2a2a2a; --accent: #8aa4ff; --bad: #ff8a80; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.6 system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p.note { color: var(--muted); margin: 0 0 20px; font-size: 13px; }
+  fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 0 0 16px; }
+  legend { font-size: 12px; color: var(--muted); padding: 0 4px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 6px 0 2px; }
+  input, select, textarea { width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button { margin-top: 10px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  pre { white-space: pre-wrap; word-break: break-all; background: color-mix(in srgb, var(--fg) 5%, transparent); padding: 10px; border-radius: 6px; font-size: 12px; max-height: 360px; overflow: auto; }
+  .err { color: var(--bad); }
+  .mode { font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>STRATA 스타터</h1>
+  <p class="note">팀 API를 부르는 가장 작은 화면입니다. 이 파일을 고쳐서 쓰세요. 팀 코드는 이 브라우저 탭에만 저장됩니다(sessionStorage). 「이번 시즌에 저장」은 이번 시즌의 정책을 실제로 바꿉니다. 바꾼 것은 보내는 대로 변경 이력에 남고 심사 화면에 보입니다. 연결만 볼 때는 「상태 보기」만 누릅니다.</p>
+
+  <fieldset>
+    <legend>연결 (「연동」 화면에서 복사)</legend>
+    <label for="url">API 주소</label>
+    <input id="url" placeholder="https://〔프로젝트〕.supabase.co/functions/v1/strata" />
+    <label for="code">팀 코드</label>
+    <input id="code" placeholder="T-XXXX-XXXX" autocomplete="off" />
+    <button id="state" class="primary">상태 보기</button>
+    <button id="defs">정책 목록</button>
+  </fieldset>
+
+  <fieldset>
+    <legend>정책 바꾸기</legend>
+    <div class="row">
+      <div><label for="key">정책</label><select id="key"><option value="">먼저 '정책 목록'</option></select></div>
+      <div><label for="value">값</label><input id="value" placeholder="예: 0.9 / ad_top / true / null" /></div>
+    </div>
+    <label for="reason">변경 사유 (필수, 4자 이상)</label>
+    <textarea id="reason" rows="2" placeholder="어떤 데이터를 보고 왜 바꾸는지 한 줄"></textarea>
+    <button id="decide" class="primary">이번 시즌에 저장</button>
+  </fieldset>
+
+  <pre id="out">결과가 여기 나옵니다.</pre>
+</main>
+<script type="module">
+  import { Strata, StrataError } from "./strata.mjs";
+  const $ = (id) => document.getElementById(id);
+  const keep = (id) => {
+    try { $(id).value = sessionStorage.getItem(`strata-${id}`) ?? ""; } catch {}
+    $(id).addEventListener("change", () => { try { sessionStorage.setItem(`strata-${id}`, $(id).value); } catch {} });
+  };
+  keep("url"); keep("code");
+  const client = () => new Strata({ url: $("url").value, code: $("code").value });
+  const parse = (v) => (v === "null" ? null : v === "true" ? true : v === "false" ? false : v !== "" && !Number.isNaN(Number(v)) ? Number(v) : v);
+  const show = (x, bad = false) => { $("out").textContent = typeof x === "string" ? x : JSON.stringify(x, null, 2); $("out").className = bad ? "err" : ""; };
+  const run = (f) => async () => {
+    try { show("…"); show(await f(client())); }
+    catch (e) { show(e instanceof StrataError ? `${e.status} ${e.message}` : String(e), true); }
+  };
+  $("state").onclick = run((s) => s.state());
+  $("defs").onclick = run(async (s) => {
+    const d = await s.definitions();
+    $("key").innerHTML = d.levers.map((l) => `<option value="${l.key}">${l.label} (${l.key})</option>`).join("");
+    return d.levers.map((l) => `${l.key}: ${l.options ? l.options.map((o) => o.value).join(" / ") : `${l.min ?? ""} ~ ${l.max ?? ""}`}`).join("\n");
+  });
+  $("decide").onclick = run(async (s) => {
+    const r = await s.lever($("key").value, parse($("value").value), { reason: $("reason").value });
+    return r.duplicate ? `이미 보낸 변경입니다: ${r.decision?.no}` : `변경 ${r.decision?.no ?? r.no} 저장됨`;
+  });
+</script>
+</body>
+</html>

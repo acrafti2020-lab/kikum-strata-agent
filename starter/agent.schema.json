@@ -1,0 +1,1859 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agent.schema.json",
+  "title": "운영 에이전트 handle의 입력과 출력",
+  "description": "starter/agent.mjs의 handle({ round, state, skus, base, tables, inbox, fresh, memory, defs }) → { records, levers, actions, handoffs?, memory }. 형식은 팀 API 명세(openapi.json)의 components.schemas와 같다",
+  "oneOf": [
+    {
+      "$ref": "#/components/schemas/HandleInput"
+    },
+    {
+      "$ref": "#/components/schemas/HandleOutput"
+    }
+  ],
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "description": "오류 응답의 본문. 429와 503에는 머리말 Retry-After(초)가 같이 온다",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "사람이 읽는 오류 설명(한국어). 프로그램은 code로 가린다"
+          },
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "round": {
+            "$ref": "#/components/schemas/Round",
+            "description": "턴이 어긋난 쓰기(409 ROUND_MISMATCH·GENERATION_MISMATCH·SEASON_DONE·ROUND_CLOSED)에만 온다. 서버의 지금 턴"
+          },
+          "generation": {
+            "type": "integer",
+            "description": "턴이 어긋난 쓰기에만 온다. 서버의 지금 세대(되돌린 횟수)"
+          }
+        },
+        "required": [
+          "error",
+          "code"
+        ],
+        "additionalProperties": true
+      },
+      "ErrorCode": {
+        "type": "string",
+        "description": "오류 코드. 경로마다 날 수 있는 코드는 그 경로의 응답 설명에 있다",
+        "enum": [
+          "BAD_REQUEST",
+          "UNAUTHORIZED",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "CONFLICT",
+          "LOCKED",
+          "RATE_LIMITED",
+          "BUSY",
+          "SERVER_ERROR",
+          "CONFIG_MISSING",
+          "ERROR",
+          "NOT_STARTED",
+          "TOOL_LOCKED",
+          "TOOL_ONLY",
+          "WRITE_LOCKED",
+          "REASON_REQUIRED",
+          "TURN_NOT_YET",
+          "CHANGED_BY_TEAMMATE",
+          "AGENT_ELSEWHERE",
+          "UNKNOWN_LEVER",
+          "UNKNOWN_ACTION",
+          "UNKNOWN_KIND",
+          "UNKNOWN_SKU",
+          "UNKNOWN_TABLE",
+          "UNKNOWN_YEAR",
+          "INVALID_VALUE",
+          "INVALID_RECORD",
+          "INVALID_RULES",
+          "UNSUPPORTED_FILTER",
+          "LEVER_LOCKED",
+          "SYSTEM_LOCKED",
+          "LEGACY_NO_API",
+          "DATA_SCREEN_ONLY",
+          "LEGACY_BUSY",
+          "LEGACY_BAD_QUERY",
+          "ARCHIVE_LOCKED",
+          "NO_RECORD",
+          "NOT_PRACTICE",
+          "NO_RUNS_LEFT",
+          "VERIFY_QUEUED",
+          "YEARS_CLOSED",
+          "RULES_FROZEN",
+          "RULES_CHANGED",
+          "RECORDS_FULL",
+          "DECISIONS_FULL",
+          "NOT_SCHEDULED",
+          "REQUEST_REUSED",
+          "ROUND_MISMATCH",
+          "GENERATION_MISMATCH",
+          "SEASON_DONE",
+          "ROUND_CLOSED",
+          "CHAT_SCREEN_ONLY",
+          "CHAT_API_LOCKED",
+          "CHAT_BUSY",
+          "CHAT_LIMIT",
+          "CHAT_CLOSED",
+          "CHAT_OFF",
+          "PERSON_AWAY",
+          "DISPUTE_SCREEN_ONLY",
+          "DISPUTE_LOCKED",
+          "DISPUTE_DONE",
+          "DISPUTE_TRIES",
+          "FEEDBACK_CLOSED",
+          "HEADS_SCREEN_ONLY",
+          "HEADS_NOT_READY",
+          "HEADS_NOT_OPEN",
+          "HEADS_CLOSED",
+          "HEADS_BUSY",
+          "HEADS_LIMIT",
+          "HEADS_CHANGED",
+          "MEMBER_REQUIRED",
+          "NOTHING_TO_ACCEPT",
+          "NOTHING_TO_END",
+          "NOTHING_TO_JUDGE",
+          "CODE_EMPTY",
+          "CODE_BAD_CODE",
+          "CODE_SCENE",
+          "CODE_NO_GRANT",
+          "CODE_LEVEL",
+          "CODE_DONE",
+          "CODE_CLOSED",
+          "CODE_LOCKED"
+        ]
+      },
+      "Round": {
+        "type": "object",
+        "description": "시즌의 지금 턴",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "description": "지금 턴의 번호. 0부터 센다(0 = 1턴). 쓰기의 expected_round에 이 값을 보낸다",
+            "minimum": 0
+          },
+          "day": {
+            "type": "integer",
+            "description": "이 턴의 날(시즌 첫날 = 0). 이 턴에 넣은 정책과 상품별 조치는 이날부터 적용된다",
+            "minimum": 0
+          },
+          "of": {
+            "type": "integer",
+            "description": "이 시즌의 턴 수",
+            "minimum": 1
+          },
+          "next_day": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "다음 턴의 날. 마지막 턴이거나 시즌이 끝났으면 null"
+          },
+          "done": {
+            "type": "boolean",
+            "description": "이 시즌이 끝났나(마지막 턴을 닫았다). true면 더 넣거나 지울 수 없다"
+          }
+        },
+        "required": [
+          "index",
+          "day",
+          "of",
+          "next_day",
+          "done"
+        ],
+        "additionalProperties": false
+      },
+      "YearInfo": {
+        "type": "object",
+        "description": "응답마다 붙는 시즌 표시",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "시즌 id. 경로의 {id}"
+          },
+          "label": {
+            "type": "string",
+            "description": "시즌 이름(예: 27FW)"
+          },
+          "practice": {
+            "type": "boolean",
+            "description": "true = 지난 시즌, false = 인계 후 시즌"
+          },
+          "start": {
+            "type": "string",
+            "description": "그 시즌 첫날(YYYY-MM-DD, 그 시즌의 달력). 시즌 id에는 해가 없다(s25·y1은 이름표). 해가 빠진 서류 날짜(예: 12.24)는 이 날짜의 해에서 읽는다. 시즌은 해를 넘긴다"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "practice",
+          "start"
+        ],
+        "additionalProperties": false
+      },
+      "Doc": {
+        "type": "object",
+        "description": "서류함의 서류 한 건",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "서류 번호. 기록의 doc_id에 이 값을 적는다. 인계 후 시즌의 번호와 순서는 팀마다 다르다"
+          },
+          "from": {
+            "type": "string",
+            "description": "보낸 곳(공장, 부서, 채널 등 회사가 부르는 이름)"
+          },
+          "subject": {
+            "type": "string",
+            "description": "제목"
+          },
+          "body": {
+            "type": "string",
+            "description": "본문. 회사의 말과 양식 그대로다"
+          },
+          "round": {
+            "type": "integer",
+            "description": "이 서류가 온 턴(round.index와 같은 셈, 0부터). 기록은 이 턴 안에서만 넣고 고치고 지운다",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "from",
+          "subject",
+          "body",
+          "round"
+        ],
+        "additionalProperties": false
+      },
+      "FormField": {
+        "type": "object",
+        "description": "기록 양식의 칸 하나",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "기록의 칸 이름"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sku",
+              "int",
+              "date",
+              "month",
+              "channel",
+              "enum"
+            ],
+            "description": "칸의 형식. sku = 품번, int = 0 이상의 정수, date = YYYY-MM-DD, month = YYYY-MM, channel = 채널 id, enum = options 가운데 하나"
+          },
+          "unit": {
+            "type": "string",
+            "description": "단위(장, 일, 원). 없을 수 있다"
+          },
+          "options": {
+            "type": "array",
+            "description": "enum일 때 보낼 수 있는 값",
+            "items": {
+              "type": "string"
+            }
+          },
+          "labels": {
+            "type": "object",
+            "description": "enum일 때 값마다 회사 시스템에 적힌 이름",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "RecordForm": {
+        "type": "object",
+        "description": "회사 시스템의 기록 양식(공개). GET /api/years/{id}/inbox의 forms",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "기록 종류. 기록의 type에 이 값을 적는다"
+          },
+          "system": {
+            "type": "string",
+            "description": "이 기록이 들어가는 회사 시스템의 이름"
+          },
+          "key": {
+            "type": "array",
+            "description": "한 서류 안에서 기록 하나를 가리는 칸. 같은 서류 · 같은 종류 · 같은 key 값이면 같은 자리라 뒤에 넣은 것이 남는다",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fields": {
+            "type": "array",
+            "description": "doc_id·type 말고 이 종류가 받는 칸",
+            "items": {
+              "$ref": "#/components/schemas/FormField"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "system",
+          "key",
+          "fields"
+        ],
+        "additionalProperties": false
+      },
+      "Record": {
+        "type": "object",
+        "description": "기록 한 건. doc_id와 type, 그리고 그 종류의 양식(forms)이 정한 칸. 칸의 값은 글자나 정수",
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "description": "어느 서류를 보고 넣었나(Doc.id)"
+          },
+          "type": {
+            "type": "string",
+            "description": "기록 종류(RecordForm.type)"
+          }
+        },
+        "required": [
+          "doc_id",
+          "type"
+        ],
+        "additionalProperties": {
+          "type": [
+            "string",
+            "integer"
+          ]
+        }
+      },
+      "Handoff": {
+        "type": "object",
+        "description": "넘기기 한 건. 맞는 담당이 그 턴에 받을 수 있는 만큼(담당자마다 한도) 메모대로 처리한다. 담당이 아니거나 한도를 넘었거나 메모가 없으면 담당자가 평소대로 넣는다(넘기지 않은 것과 같다)",
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "description": "넘길 서류(Doc.id). 그 서류가 온 턴 안에서만 넘긴다"
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "넘겨받을 담당자의 key(GET /api/chat/people의 key). null이면 그 서류의 넘기기를 거둔다"
+          },
+          "records": {
+            "type": "array",
+            "description": "메모(서류마다 10조각까지). 맞는 담당이 받으면 적은 칸은 메모대로, 나머지 칸은 담당자가 읽은 대로(담당자가 비웠을 자리면 메모의 칸만) 넣고 그 기록은 이 팀의 기록으로 센다",
+            "items": {
+              "type": "object",
+              "description": "메모: type과 그 양식의 칸 가운데 아는 것만(하나 이상). 칸의 형식은 기록과 같다",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "기록 종류(RecordForm.type)"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "integer"
+                ]
+              }
+            }
+          },
+          "note": {
+            "type": "string",
+            "description": "담당자에게 남기는 글(300자까지). 점수에 쓰지 않는다"
+          }
+        },
+        "required": [
+          "doc_id",
+          "owner"
+        ],
+        "additionalProperties": false
+      },
+      "Signals": {
+        "type": "object",
+        "description": "그날 회사 전체의 숫자. 이름·뜻·단위는 GET /api/years/rules의 signals에 있다. 결과(검품 대기, 재고, 품절)는 실제 회사의 값, 계약 조건은 장부 값에 팀이 넣은 기록을 더한 값",
+        "additionalProperties": {
+          "type": "number"
+        }
+      },
+      "Terms": {
+        "type": "object",
+        "description": "계약 조건(장부 값 + 팀이 넣은 계약 조건 기록)과 늘린 검품 조 하나의 하루 처리량. 값은 숫자이거나 숫자를 담은 객체",
+        "additionalProperties": {
+          "type": [
+            "number",
+            "object"
+          ]
+        }
+      },
+      "OnOrder": {
+        "type": "object",
+        "description": "들어올 발주 한 줄",
+        "properties": {
+          "qty": {
+            "type": "integer",
+            "description": "발주 수량(장). ERP가 잡은 예정 수량이다"
+          },
+          "ship_date": {
+            "type": "string",
+            "description": "ERP 입고 예정(YYYY-MM-DD, 그 시즌의 달력). 회사 ERP가 결재일에 ERP 공장 납기를 더해 셈한 날이라 실제 입고와 다를 수 있다"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "initial",
+              "reorder",
+              "button"
+            ],
+            "description": "initial = 초도, reorder = 정기 리오더, button = 지금 리오더"
+          }
+        },
+        "required": [
+          "qty",
+          "ship_date",
+          "kind"
+        ],
+        "additionalProperties": false
+      },
+      "SkuView": {
+        "type": "object",
+        "description": "상품 하나의 그 턴의 날 시작 시점 상태",
+        "properties": {
+          "sku_id": {
+            "type": "string",
+            "description": "품번"
+          },
+          "name": {
+            "type": "string",
+            "description": "상품 이름"
+          },
+          "category": {
+            "type": "string",
+            "description": "카테고리"
+          },
+          "price": {
+            "type": "number",
+            "description": "판매가(원)"
+          },
+          "unit_cost": {
+            "type": "number",
+            "description": "원가(원)"
+          },
+          "moq": {
+            "type": "integer",
+            "description": "최소 발주 수량(장)"
+          },
+          "factory_leadtime_days": {
+            "type": "integer",
+            "description": "ERP에 적힌 공장 납기(일). 장부 값에 팀이 넣은 납기 기록을 더한 값"
+          },
+          "is_bestseller": {
+            "type": "boolean",
+            "description": "주력 상품인가"
+          },
+          "launched": {
+            "type": "boolean",
+            "description": "판매를 시작했나"
+          },
+          "scheduled": {
+            "type": "boolean",
+            "description": "판매 시작일이 정해졌나. false인 상품에는 지금 리오더가 들어가지 않는다(409 NOT_SCHEDULED)"
+          },
+          "recalled": {
+            "type": "boolean",
+            "description": "회수 중인가"
+          },
+          "on_hand": {
+            "type": "integer",
+            "description": "창고 재고(장, 실물)"
+          },
+          "in_inspection": {
+            "type": "integer",
+            "description": "검품을 기다리는 수량(장, 실물)"
+          },
+          "reserved": {
+            "type": "integer",
+            "description": "예약으로 잡힌 수량(장)"
+          },
+          "on_order": {
+            "type": "array",
+            "description": "들어올 발주",
+            "items": {
+              "$ref": "#/components/schemas/OnOrder"
+            }
+          },
+          "sold_7d": {
+            "type": "integer",
+            "description": "최근 7일 판매(장)"
+          },
+          "stockout_days_7d": {
+            "type": "integer",
+            "description": "최근 7일 가운데 품절이었던 날 수"
+          },
+          "ad_daily": {
+            "type": "number",
+            "description": "하루 광고비(원)"
+          },
+          "ad_top": {
+            "type": "boolean",
+            "description": "광고 상위 상품인가"
+          },
+          "overrides": {
+            "type": "object",
+            "description": "이 상품에 걸린 상품별 조치의 지금 값. null이면 회사 정책대로",
+            "additionalProperties": {
+              "type": [
+                "number",
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "required": [
+          "sku_id",
+          "name",
+          "on_hand",
+          "in_inspection",
+          "on_order",
+          "sold_7d",
+          "factory_leadtime_days",
+          "overrides"
+        ],
+        "additionalProperties": true
+      },
+      "LeverFrom": {
+        "type": "string",
+        "enum": [
+          "tool",
+          "rule",
+          "company"
+        ],
+        "description": "정책 값을 정하는 곳. tool = 이 시즌에 운영 에이전트가 넣은 값, rule = 운영 수칙이 그 시즌의 숫자로 정한다, company = 회사 기본값(이 정책들은 인계 때 회사 기본값에서 시작한다). 뒤의 것보다 앞의 것이 이긴다"
+      },
+      "YearState": {
+        "type": "object",
+        "description": "그 시즌의 지금 턴에 팀이 보는 회사",
+        "properties": {
+          "year": {
+            "$ref": "#/components/schemas/YearInfo"
+          },
+          "open": {
+            "type": "boolean",
+            "description": "그 시즌이 열려 있나. 인계 후 시즌은 인계 후 시뮬레이션이 열린 동안, 지난 시즌은 결과 공개 전까지. 끝난 시즌(round.done)은 true여도 넣을 수 없다(409 SEASON_DONE)"
+          },
+          "round": {
+            "$ref": "#/components/schemas/Round"
+          },
+          "generation": {
+            "type": "integer",
+            "description": "이 시즌을 1턴으로 되돌린 횟수(세대). 쓰기의 expected_generation에 이 값을 보낸다",
+            "minimum": 0
+          },
+          "terms": {
+            "$ref": "#/components/schemas/Terms"
+          },
+          "signals": {
+            "$ref": "#/components/schemas/Signals"
+          },
+          "signals_first": {
+            "$ref": "#/components/schemas/Signals",
+            "description": "그 시즌 첫날의 숫자. 운영 수칙의 조건이 읽는 값이고 턴이 넘어가도 그대로다"
+          },
+          "left_policy": {
+            "type": "array",
+            "description": "이번 시즌 마지막 확정 때 남긴 정책 가운데 인계 뒤에는 고칠 수 없는 것(회사 기본값과 다른 것만). 그 시즌은 이 값에서 시작한다. 운영 수칙과 에이전트가 고치는 정책(levers)은 회사 기본값에서 시작한다",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "description": "정책 key"
+                },
+                "value": {
+                  "description": "남긴 값",
+                  "type": [
+                    "number",
+                    "string",
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "key",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "day_actions": {
+            "type": "array",
+            "description": "이번 시즌에 마지막으로 남긴 상품별 조치와 그 변경 사유(상품·조치마다 마지막 값). 인계 후 시즌의 계획에는 들지 않는다. 그 시즌에 다시 걸려면 에이전트가 넣는다",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "상품별 조치 이름"
+                },
+                "sku_id": {
+                  "type": "string",
+                  "description": "품번"
+                },
+                "value": {
+                  "description": "값",
+                  "type": [
+                    "number",
+                    "string",
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "변경 사유"
+                }
+              },
+              "required": [
+                "type",
+                "sku_id",
+                "value",
+                "reason"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "levers": {
+            "type": "object",
+            "description": "이 시즌에 고칠 수 있는 정책(승인을 받은 것만)과 지금 값. 인계 후 시즌에 운영 수칙이 정하는 정책은 null",
+            "additionalProperties": {
+              "description": "지금 값",
+              "type": [
+                "number",
+                "string",
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "lever_from": {
+            "type": "object",
+            "description": "levers의 정책마다 값을 정하는 곳",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LeverFrom"
+            }
+          },
+          "actions": {
+            "type": "array",
+            "description": "이 시즌에 넣을 수 있는 상품별 조치의 이름(승인을 받은 것만)",
+            "items": {
+              "type": "string"
+            }
+          },
+          "decisions": {
+            "type": "integer",
+            "description": "이 시즌에 넣은 정책·상품별 조치의 수"
+          },
+          "rule_overridden": {
+            "type": "array",
+            "description": "운영 수칙에 줄이 있는데 이 시즌에 에이전트가 값을 넣어 운영 수칙 대신 에이전트의 값이 쓰이는 정책",
+            "items": {
+              "type": "string",
+              "description": "정책 key"
+            }
+          },
+          "did": {
+            "type": "object",
+            "description": "지난 시즌만: 그때 회사가 한 운영(회사 기본값과 다른 정책만)",
+            "additionalProperties": {
+              "description": "그때의 값",
+              "type": [
+                "number",
+                "string",
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "did_actions": {
+            "type": "array",
+            "description": "지난 시즌만: 그때 시즌 중에 회사가 건 상품별 조치",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "상품별 조치 이름"
+                },
+                "sku_id": {
+                  "type": "string",
+                  "description": "품번"
+                },
+                "value": {
+                  "description": "값",
+                  "type": [
+                    "number",
+                    "string",
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "day": {
+                  "type": "integer",
+                  "description": "건 날"
+                },
+                "note": {
+                  "type": "string",
+                  "description": "한 줄 설명"
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "replays": {
+            "type": "array",
+            "description": "지난 시즌만: 그 시즌에 있었던 셀럽 착용을 다시 놓은 상품",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sku_id": {
+                  "type": "string",
+                  "description": "품번"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "상품 이름"
+                },
+                "of": {
+                  "type": "string",
+                  "description": "다시 놓은 일의 당시 회사 기록 이름(그 안의 날짜는 당시의 날)"
+                },
+                "day": {
+                  "type": "integer",
+                  "description": "다시 계산한 시즌에서 셀럽이 입고 나온 날(시즌 첫날 0부터)"
+                },
+                "date": {
+                  "type": "string",
+                  "description": "day를 그 시즌의 달력으로 옮긴 날짜(YYYY-MM-DD). 지난 시즌은 올해 시즌의 달력으로 다시 계산해 of의 날짜와 다를 수 있다"
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "outcome": {
+            "type": "object",
+            "description": "지난 시즌만: 그때 한 운영으로 흘러간 시즌의 손익(원)과 시즌 끝 남은 재고(ending_inventory_units, 장)",
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "factories": {
+            "type": "array",
+            "description": "지난 시즌만: 그때 한 운영으로 흘러간 시즌을 공장마다 묶은 기록. 공장마다 더하면 outcome의 ending_inventory_units·writedown과 같다",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "공장 이름"
+                },
+                "origin": {
+                  "type": "string",
+                  "description": "공장이 있는 나라(KR · CN · VN)"
+                },
+                "lead_days": {
+                  "type": "object",
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "description": "그 시즌 상품들의 공장 일수 가운데 가장 짧은 것"
+                    },
+                    "max": {
+                      "type": "integer",
+                      "description": "가장 긴 것"
+                    }
+                  },
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "additionalProperties": true
+                },
+                "sku_ids": {
+                  "type": "array",
+                  "description": "이 공장이 맡은 상품",
+                  "items": {
+                    "type": "string",
+                    "description": "품번"
+                  }
+                },
+                "reorder_units": {
+                  "type": "integer",
+                  "description": "시즌 중에 결정한 정기 리오더(장)"
+                },
+                "reorder_in_units": {
+                  "type": "integer",
+                  "description": "그 가운데 시즌 마지막 날까지 창고에 들어온 것(장)"
+                },
+                "reorder_first_in_day": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "정기 리오더가 처음 창고에 들어온 날(시즌 첫날 0부터). 들어온 것이 없으면 null"
+                },
+                "ending_inventory_units": {
+                  "type": "integer",
+                  "description": "시즌 끝 남은 재고(장). 검품 대기와 시즌 안에 들어오지 못한 발주를 함께 센다"
+                },
+                "writedown": {
+                  "type": "integer",
+                  "description": "그 남은 재고의 재고 평가손(원)"
+                }
+              },
+              "required": [
+                "name",
+                "origin",
+                "lead_days",
+                "sku_ids",
+                "reorder_units",
+                "reorder_in_units",
+                "reorder_first_in_day",
+                "ending_inventory_units",
+                "writedown"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "season_days": {
+            "type": "integer",
+            "description": "지난 시즌만: 그 시즌의 날 수(시즌 첫날 0일째부터 season_days − 1일째까지)"
+          },
+          "rule_picks": {
+            "type": "object",
+            "description": "지난 시즌만: 팀의 운영 수칙이 그 시즌 첫날의 숫자로 고른 값",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "year",
+          "open",
+          "round",
+          "generation",
+          "terms",
+          "signals",
+          "signals_first",
+          "left_policy",
+          "day_actions",
+          "levers",
+          "lever_from",
+          "actions",
+          "decisions"
+        ],
+        "additionalProperties": true
+      },
+      "YearRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "시즌 id"
+          },
+          "label": {
+            "type": "string",
+            "description": "시즌 이름"
+          },
+          "practice": {
+            "type": "boolean",
+            "description": "true = 지난 시즌"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "open",
+              "archive",
+              "memory"
+            ],
+            "description": "지난 시즌만: 그 기록이 있는 곳. open = 화면, archive = 구 ERP를 연 뒤, memory = 기록이 없다(사람에게 묻는다)"
+          },
+          "readable": {
+            "type": "boolean",
+            "description": "지난 시즌만: 지금 이 팀이 읽을 수 있나"
+          },
+          "round": {
+            "$ref": "#/components/schemas/Round"
+          },
+          "decisions": {
+            "type": "integer",
+            "description": "넣은 정책·상품별 조치의 수"
+          },
+          "decision_counts": {
+            "type": "object",
+            "description": "인계 후 시즌만: 최근 활동 목록의 행 수 제한과 별개인 전체 집계",
+            "properties": {
+              "actions": {
+                "type": "integer",
+                "description": "저장된 상품별 조치 누계"
+              },
+              "levers": {
+                "type": "integer",
+                "description": "저장된 정책 누계"
+              }
+            },
+            "required": [
+              "actions",
+              "levers"
+            ],
+            "additionalProperties": true
+          },
+          "records": {
+            "type": "integer",
+            "description": "넣은 기록의 수"
+          },
+          "docs": {
+            "type": "integer",
+            "description": "인계 후 시즌만: 기록을 하나라도 넣은 서류의 수"
+          },
+          "received": {
+            "type": "integer",
+            "description": "인계 후 시즌만: 지금 턴까지 온 서류의 수(서류함의 서류 수). received − docs = 기록 없이 둔 서류"
+          },
+          "runs_left": {
+            "type": "integer",
+            "description": "지난 시즌만: 남은 검증 횟수"
+          },
+          "rule_overridden": {
+            "type": "array",
+            "description": "읽을 수 있는 시즌만: 운영 수칙에 줄이 있는데 그 시즌에 에이전트가 값을 넣은 정책",
+            "items": {
+              "type": "string",
+              "description": "정책 key"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "practice"
+        ],
+        "additionalProperties": true
+      },
+      "Direction": {
+        "type": "string",
+        "enum": [
+          "gain",
+          "same",
+          "loss"
+        ],
+        "description": "그 시즌 영업이익의 방향. gain = 이익, same = 비슷(그 시즌 순매출의 작은 비율 안), loss = 손해. rules·actions 줄의 금액은 곁의 won(원)"
+      },
+      "ResultCells": {
+        "type": "object",
+        "description": "이번 검증으로 돌린 그 시즌의 결과 칸(장·일)",
+        "properties": {
+          "ending_inventory_units": {
+            "type": "integer",
+            "description": "시즌 끝 남은 재고(장)"
+          },
+          "stockout_sku_days": {
+            "type": "integer",
+            "description": "품절이었던 상품·날 수(상품 하나가 하루 품절이면 1)"
+          },
+          "stuck_max": {
+            "type": "integer",
+            "description": "검품 대기가 가장 많았던 날의 장수"
+          }
+        },
+        "required": [
+          "ending_inventory_units",
+          "stockout_sku_days",
+          "stuck_max"
+        ],
+        "additionalProperties": true
+      },
+      "YearList": {
+        "type": "object",
+        "properties": {
+          "window": {
+            "type": "object",
+            "properties": {
+              "open": {
+                "type": "boolean",
+                "description": "인계 후 시뮬레이션이 열려 있나"
+              },
+              "until": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "닫히는 시각(ISO 8601, 서버 시각). 열리지 않았으면 null"
+              },
+              "server_now": {
+                "type": "string",
+                "description": "서버의 지금 시각(ISO 8601). 이 컴퓨터 시계와의 차를 재서 until까지 남은 시간을 서버 시각으로 센다"
+              }
+            },
+            "required": [
+              "open"
+            ],
+            "additionalProperties": true
+          },
+          "reveal": {
+            "type": "boolean",
+            "description": "결과가 공개됐나"
+          },
+          "now": {
+            "type": "object",
+            "description": "이번 시즌 첫날의 숫자와 조건",
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "이번 시즌 이름"
+              },
+              "signals": {
+                "$ref": "#/components/schemas/Signals"
+              },
+              "terms": {
+                "$ref": "#/components/schemas/Terms"
+              }
+            },
+            "required": [
+              "label",
+              "signals",
+              "terms"
+            ],
+            "additionalProperties": true
+          },
+          "results": {
+            "type": "object",
+            "description": "결과 공개 뒤에만 온다: 우리 팀의 시즌마다 점수 내역. 칸의 뜻은 평가표에 있다",
+            "properties": {
+              "main": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": true,
+                "properties": {
+                  "wave_won": {
+                    "type": "object",
+                    "description": "이번 시즌 각 항목만 뺐을 때와 견준 영업이익 차이(원). 서로 영향이 겹치므로 합계는 점수가 아니다. 옛 결과나 계산 실패에는 없다",
+                    "additionalProperties": false,
+                    "required": [
+                      "stage",
+                      "tf_reorder",
+                      "tf_ranking",
+                      "tf_preorder"
+                    ],
+                    "properties": {
+                      "stage": {
+                        "type": "number",
+                        "description": "특별 과제 공개 뒤 새 상품 정책(stage_로 시작하는 정책)과 그 상품의 조치"
+                      },
+                      "tf_reorder": {
+                        "type": "number",
+                        "description": "긴급 리오더 TF"
+                      },
+                      "tf_ranking": {
+                        "type": "number",
+                        "description": "랭킹 방어 TF"
+                      },
+                      "tf_preorder": {
+                        "type": "number",
+                        "description": "예약·미배송 TF"
+                      }
+                    }
+                  },
+                  "wave_ref_plan": {
+                    "type": "array",
+                    "description": "피드백 공개 뒤에만 온다: 기준의 특별 과제 대응(정책·상품별 조치의 이름과 값, TF는 사람 수). 배움용이며 점수·순위에 쓰지 않는다",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "description": "정책·상품별 조치의 이름"
+                        },
+                        "value": {
+                          "type": "string",
+                          "description": "기준이 건 값"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "value"
+                      ],
+                      "additionalProperties": true
+                    }
+                  }
+                }
+              }
+            },
+            "additionalProperties": true
+          },
+          "years": {
+            "type": "array",
+            "description": "인계 후 시즌과 지난 시즌",
+            "items": {
+              "$ref": "#/components/schemas/YearRow"
+            }
+          }
+        },
+        "required": [
+          "window",
+          "reveal",
+          "now",
+          "years"
+        ],
+        "additionalProperties": true
+      },
+      "WriteRound": {
+        "type": "object",
+        "description": "턴 맞추기. 둘 다 빼면 서버의 지금 턴으로 받는다. 운영 에이전트는 늘 둘 다 보낸다",
+        "properties": {
+          "expected_round": {
+            "type": "integer",
+            "description": "넣으려는 턴(state의 round.index). 서버의 지금 턴과 다르면 409 ROUND_MISMATCH. 보내면 expected_generation도 꼭 보낸다",
+            "minimum": 0
+          },
+          "expected_generation": {
+            "type": "integer",
+            "description": "읽은 세대(state의 generation). 서버와 다르면 409 GENERATION_MISMATCH",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": true
+      },
+      "YearRelease": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "정책 key"
+          },
+          "cleared": {
+            "type": [
+              "integer",
+              "boolean",
+              "object",
+              "null"
+            ],
+            "description": "지운 결과"
+          }
+        },
+        "additionalProperties": true
+      },
+      "Runbook": {
+        "type": "object",
+        "description": "운영 수칙. 정책 key마다 줄 목록(위에서부터 처음 맞는 줄 하나를 쓴다. 맞는 줄이 없으면 회사 기본값). 줄 수와 조건 수의 한도는 GET /api/years/rules의 limits",
+        "additionalProperties": {
+          "type": "array",
+          "description": "줄 목록",
+          "items": {
+            "type": "object",
+            "properties": {
+              "when": {
+                "type": "array",
+                "description": "조건(모두 맞아야 한다). 비우면 늘 맞는다",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "signal": {
+                      "type": "string",
+                      "description": "숫자 이름(GET /api/years/rules의 signals의 key)"
+                    },
+                    "op": {
+                      "type": "string",
+                      "enum": [
+                        "gt",
+                        "lt"
+                      ],
+                      "description": "gt = 보다 크면, lt = 보다 작으면"
+                    },
+                    "value": {
+                      "type": "number",
+                      "description": "견줄 값"
+                    }
+                  },
+                  "required": [
+                    "signal",
+                    "op",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "then": {
+                "description": "조건이 맞으면 그 시즌에 쓸 값",
+                "type": [
+                  "number",
+                  "string",
+                  "boolean",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "when",
+              "then"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "Rules": {
+        "type": "object",
+        "properties": {
+          "book": {
+            "$ref": "#/components/schemas/Runbook"
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "마지막으로 저장한 시각(ISO 8601)"
+          },
+          "frozen": {
+            "type": "boolean",
+            "description": "굳었나(마지막 확정 뒤에는 바꿀 수 없다)"
+          },
+          "signals": {
+            "type": "array",
+            "description": "운영 수칙의 조건에 쓰는 숫자",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "description": "숫자 이름"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "뜻"
+                },
+                "unit": {
+                  "type": "string",
+                  "description": "단위(장·일·원, 비율이면 빈칸)"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "unit"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "levers": {
+            "type": "array",
+            "description": "운영 수칙을 쓸 수 있는 정책",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "description": "정책 key"
+                },
+                "open": {
+                  "type": "boolean",
+                  "description": "승인을 받아 운영 수칙이 실제로 읽히나"
+                }
+              },
+              "required": [
+                "key",
+                "open"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "rules_per_lever": {
+                "type": "integer",
+                "description": "정책 하나의 줄 수 한도"
+              },
+              "conds_per_rule": {
+                "type": "integer",
+                "description": "줄 하나의 조건 수 한도"
+              }
+            },
+            "required": [
+              "rules_per_lever",
+              "conds_per_rule"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "book",
+          "frozen",
+          "signals",
+          "levers",
+          "limits"
+        ],
+        "additionalProperties": true
+      },
+      "LeverDef": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "정책 key. POST의 key에 이 값을 적는다"
+          },
+          "track": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "맡은 부서. 없으면 null"
+          },
+          "label": {
+            "type": "string",
+            "description": "화면의 이름"
+          },
+          "kind": {
+            "type": "string",
+            "description": "값의 형식(number, bool, choice 등)"
+          },
+          "base": {
+            "description": "회사 기본값",
+            "type": [
+              "number",
+              "string",
+              "boolean",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "단위"
+          },
+          "min": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "가장 작은 값"
+          },
+          "max": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "가장 큰 값"
+          },
+          "step": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "값의 단위 간격"
+          },
+          "options": {
+            "description": "고르는 정책의 선택지",
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "help": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "도움말"
+          },
+          "open": {
+            "type": "boolean",
+            "description": "지금 이 팀이 바꿀 수 있나(승인을 받았나). false인 정책을 보내면 403 LEVER_LOCKED. 기본값으로 되돌리는 것은 된다"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "kind",
+          "open"
+        ],
+        "additionalProperties": true
+      },
+      "ActionDef": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "상품별 조치 이름. POST의 type에 이 값을 적는다"
+          },
+          "track": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "맡은 부서. 없으면 null"
+          },
+          "label": {
+            "type": "string",
+            "description": "화면의 이름"
+          },
+          "kind": {
+            "type": "string",
+            "description": "값의 형식(number, bool, none 등)"
+          },
+          "unit": {
+            "type": "string",
+            "description": "단위"
+          },
+          "min": {
+            "type": "number",
+            "description": "가장 작은 값"
+          },
+          "max": {
+            "type": "number",
+            "description": "가장 큰 값"
+          },
+          "step": {
+            "type": "number",
+            "description": "값의 단위 간격"
+          },
+          "nullable": {
+            "type": "boolean",
+            "description": "값 없이(null) 보내 회사 정책대로 되돌릴 수 있나"
+          },
+          "help": {
+            "type": "string",
+            "description": "도움말"
+          },
+          "open": {
+            "type": "boolean",
+            "description": "지금 이 팀이 걸 수 있나(승인을 받았나)"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "kind",
+          "open"
+        ],
+        "additionalProperties": true
+      },
+      "Definitions": {
+        "type": "object",
+        "properties": {
+          "levers": {
+            "type": "array",
+            "description": "정책 목록. 범위·선택지·단위는 여기서 읽는다",
+            "items": {
+              "$ref": "#/components/schemas/LeverDef"
+            }
+          },
+          "actions": {
+            "type": "array",
+            "description": "상품별 조치 목록",
+            "items": {
+              "$ref": "#/components/schemas/ActionDef"
+            }
+          },
+          "skus": {
+            "type": "array",
+            "description": "상품 목록",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sku_id": {
+                  "type": "string",
+                  "description": "품번"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "상품 이름"
+                },
+                "category": {
+                  "type": "string",
+                  "description": "카테고리"
+                }
+              },
+              "required": [
+                "sku_id",
+                "name",
+                "category"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "stage": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "특별 과제가 공개된 뒤에만 채워진다. 그 전에는 null",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "levers",
+          "actions",
+          "skus"
+        ],
+        "additionalProperties": true
+      },
+      "MainDecision": {
+        "type": "object",
+        "description": "저장한 변경 한 건",
+        "properties": {
+          "no": {
+            "type": "string",
+            "description": "팀 안의 변경 번호(예: D001)"
+          },
+          "id": {
+            "type": "integer",
+            "description": "변경 id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "lever",
+              "action"
+            ],
+            "description": "lever = 정책, action = 상품별 조치"
+          },
+          "key": {
+            "type": "string",
+            "description": "정책 key 또는 상품별 조치 이름"
+          },
+          "sku_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "상품별 조치의 품번"
+          },
+          "value": {
+            "description": "넣은 값",
+            "type": [
+              "number",
+              "string",
+              "boolean",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "변경 사유"
+          },
+          "day": {
+            "type": "integer",
+            "description": "넣은 때의 확정된 날 수(계산은 언제 바꾸든 시즌 첫날부터)"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "web",
+              "api",
+              "mcp"
+            ],
+            "description": "넣은 곳: 화면 · REST · MCP"
+          },
+          "at": {
+            "type": "string",
+            "description": "넣은 시각"
+          }
+        },
+        "required": [
+          "no",
+          "id",
+          "kind",
+          "key"
+        ],
+        "additionalProperties": true
+      },
+      "MainSaved": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MainDecision"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "넣은 변경. 지금 값과 같은 정책 변경(unchanged)이면 null"
+          },
+          "decisions": {
+            "type": "array",
+            "description": "여러 건을 넣었을 때(items)",
+            "items": {
+              "$ref": "#/components/schemas/MainDecision"
+            }
+          },
+          "duplicate": {
+            "type": "boolean",
+            "description": "같은 변경을 60초 안에 다시 보내 새로 쌓지 않고 앞 변경을 돌려줬다"
+          },
+          "unchanged": {
+            "type": "boolean",
+            "description": "정책을 지금 값과 같은 값으로 보내 기록하지 않았다(변경 이력·변경 건수에 들지 않는다)"
+          },
+          "levers": {
+            "type": "object",
+            "description": "저장 뒤 정책의 지금 값",
+            "additionalProperties": {
+              "description": "값",
+              "type": [
+                "number",
+                "string",
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "pnl": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "지난 확정까지의 손익. 변경은 다음 확정 때 숫자에 들어가므로 저장 직후에는 바뀌지 않는다",
+            "additionalProperties": true
+          },
+          "confirmed": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "확정된 날까지의 손익",
+            "additionalProperties": true
+          },
+          "pending": {
+            "type": "boolean",
+            "description": "늘 false(계산은 다음 확정 때)"
+          },
+          "pushed": {
+            "type": "array",
+            "description": "이 변경을 보고 메신저로 말을 걸어 온 사람",
+            "items": {
+              "type": "object",
+              "properties": {
+                "persona": {
+                  "type": "string",
+                  "description": "인물 key"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "이름"
+                },
+                "title": {
+                  "type": "string",
+                  "description": "직함"
+                }
+              },
+              "additionalProperties": true
+            }
+          }
+        },
+        "required": [
+          "levers"
+        ],
+        "additionalProperties": true
+      },
+      "HandleInput": {
+        "type": "object",
+        "description": "handle이 턴 하나에 받는 것",
+        "properties": {
+          "round": {
+            "$ref": "#/components/schemas/Round"
+          },
+          "state": {
+            "$ref": "#/components/schemas/YearState"
+          },
+          "skus": {
+            "type": "array",
+            "description": "GET /api/years/{id}/skus. 그 턴의 날 시작 시점의 상품별 상태",
+            "items": {
+              "$ref": "#/components/schemas/SkuView"
+            }
+          },
+          "base": {
+            "type": "array",
+            "description": "GET /api/skus. 이번 시즌 첫날의 상품별 상태(같은 칸). 그 시즌이 평소와 어떻게 다른지 견줄 때 쓴다",
+            "items": {
+              "$ref": "#/components/schemas/SkuView"
+            }
+          },
+          "tables": {
+            "type": "object",
+            "description": "{ 표 이름: 행 배열 }. 스타터의 TABLES에 적은 표만 온다. 그 턴의 날 앞날까지",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          },
+          "inbox": {
+            "type": "object",
+            "description": "GET /api/years/{id}/inbox",
+            "properties": {
+              "year": {
+                "$ref": "#/components/schemas/YearInfo"
+              },
+              "docs": {
+                "type": "array",
+                "description": "지금 턴까지 온 서류 전부",
+                "items": {
+                  "$ref": "#/components/schemas/Doc"
+                }
+              },
+              "forms": {
+                "type": "array",
+                "description": "기록 양식",
+                "items": {
+                  "$ref": "#/components/schemas/RecordForm"
+                }
+              },
+              "staff_records": {
+                "type": "array",
+                "description": "지난 시즌만: 그때 담당자가 손으로 넣은 기록(지금 턴까지 온 서류의 것)",
+                "items": {
+                  "$ref": "#/components/schemas/Record"
+                }
+              }
+            },
+            "required": [
+              "docs",
+              "forms"
+            ],
+            "additionalProperties": true
+          },
+          "fresh": {
+            "type": "array",
+            "description": "inbox.docs 가운데 이 턴에 새로 온 서류(round가 지금 턴인 것)",
+            "items": {
+              "$ref": "#/components/schemas/Doc"
+            }
+          },
+          "memory": {
+            "description": "앞 턴의 handle이 돌려준 memory. 1턴에는 null"
+          },
+          "defs": {
+            "$ref": "#/components/schemas/Definitions",
+            "description": "GET /api/definitions. 정책과 상품별 조치의 key·형식·범위·단위·선택지(시작할 때 한 번 읽은 것). 범위 밖 값을 돌려주면 그 턴은 판단 실패다"
+          }
+        },
+        "required": [
+          "round",
+          "state",
+          "skus",
+          "base",
+          "tables",
+          "inbox",
+          "fresh",
+          "memory",
+          "defs"
+        ],
+        "additionalProperties": true
+      },
+      "HandleOutput": {
+        "type": "object",
+        "description": "handle이 돌려주는 것. records, levers, actions는 늘 다 적는다",
+        "properties": {
+          "records": {
+            "type": "array",
+            "description": "서류를 읽어 회사 시스템에 넣을 기록. 넣을 것이 없으면 []",
+            "items": {
+              "$ref": "#/components/schemas/Record"
+            }
+          },
+          "levers": {
+            "type": "object",
+            "description": "{ 정책 key: 값 }. 넣을 것이 없으면 {}. 값이 null이면 이 턴에 넣은 값을 놓는다",
+            "additionalProperties": {
+              "description": "값",
+              "type": [
+                "number",
+                "string",
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "actions": {
+            "type": "array",
+            "description": "상품별 조치. 넣을 것이 없으면 []",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "상품별 조치 이름(GET /api/definitions의 actions의 key)"
+                },
+                "sku_id": {
+                  "type": "string",
+                  "description": "품번"
+                },
+                "value": {
+                  "description": "값",
+                  "type": [
+                    "number",
+                    "string",
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "그 조치의 변경 사유(선택, 300자까지). 운영 로그의 닥친 일 줄에 남아 결선의 심사와 배역이 읽는다. 점수에는 쓰지 않는다",
+                  "maxLength": 300
+                }
+              },
+              "required": [
+                "type",
+                "sku_id"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "handoffs": {
+            "type": "array",
+            "description": "선택. 담당자에게 넘길 서류(이 턴에 온 서류만). 빼면 넘기지 않는다",
+            "items": {
+              "$ref": "#/components/schemas/Handoff"
+            }
+          },
+          "memory": {
+            "description": "다음 턴의 handle에 넘길 것(JSON으로 적을 수 있는 값). 빼면 받은 memory가 그대로 넘어간다"
+          }
+        },
+        "required": [
+          "records",
+          "levers",
+          "actions"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

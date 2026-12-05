@@ -1,0 +1,9 @@
+{
+  "id": "SAMPLE-LOOP-1",
+  "sku_id": "SAMPLE-LOOP",
+  "initial_stock": 12,
+  "company_scale": 1,
+  "regular_order_units": 10,
+  "days_per_round": 7,
+  "daily_demand": [3, 1, 2]
+}
