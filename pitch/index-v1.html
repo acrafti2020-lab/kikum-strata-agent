@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KIKUM · STRATA 결선 피칭</title>
+<style>
+:root{--bg:#f6f4ee;--ink:#15171a;--mut:#62666d;--line:#d9d5ca;--card:#fff;--act:#257de0;--fc:#f47230;--sim:#6a4ce2;--pend:#8a8f98;--neg:#dc3c3d;--ok:#008a17}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden}
+.s{position:absolute;inset:0;padding:4.2vh 5vw 9vh;display:none;flex-direction:column;gap:1.6vh;font-size:clamp(13px,1.45vw,22px);line-height:1.45}
+.s.on{display:flex;animation:in .45s ease}@keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+h1{font-size:2.5em;line-height:1.15;margin:0;letter-spacing:-.02em}h2{font-size:1.75em;margin:0;letter-spacing:-.02em}
+.k{font-size:.8em;color:var(--mut);letter-spacing:.08em;font-weight:700}.src{position:absolute;left:5vw;right:5vw;bottom:4.6vh;font-size:.62em;color:var(--mut)}
+.g{display:grid;gap:1.2vw;flex:1;min-height:0}.g2{grid-template-columns:1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}
+.c{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1.4vh 1.1vw;min-width:0}
+.c b.n{font-size:1.5em;font-variant-numeric:tabular-nums;display:block}
+.t{display:inline-flex;align-items:center;gap:.35em;font-size:.72em;font-weight:700;padding:.1em .55em;border-radius:99px;border:1px solid var(--line);background:#fff;white-space:nowrap}
+.t i{width:.7em;height:.7em;border-radius:50%;display:inline-block}.t.a i{background:var(--act)}.t.f i{background:var(--fc);border-radius:2px}.t.v i{background:var(--sim);transform:rotate(45deg);border-radius:1px}.t.p i{border:2px dashed var(--pend)}.t.d i{background:var(--ink)}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:.3em .7em;color:var(--ink)}button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.bar{height:1.5em;border-radius:4px;background:var(--act);transition:width .7s cubic-bezier(.2,.8,.2,1),margin .7s,background .3s}
+.row{display:grid;grid-template-columns:5em 1fr 9em;align-items:center;gap:.6em;margin:.5em 0}.num{font-variant-numeric:tabular-nums;text-align:right}
+.track{position:relative;height:1.5em;background:linear-gradient(90deg,transparent 19.9%,var(--ink) 20%,transparent 20.2%)}
+#hud{position:fixed;left:0;right:0;bottom:0;height:3.6vh;display:flex;align-items:center;gap:1em;padding:0 5vw;font-size:12px;color:var(--mut);border-top:1px solid var(--line);background:var(--bg)}
+#prog{position:fixed;left:0;bottom:3.6vh;height:3px;background:var(--ink);transition:width .3s}
+#notes{position:fixed;right:1vw;bottom:5vh;width:34vw;max-height:40vh;overflow:auto;background:#15171a;color:#f3f1ea;border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.5;display:none;z-index:9}#notes.on{display:block}
+.tl{position:relative;height:8em;margin:2.2em 1em 0}.tl .ln{position:absolute;left:0;right:0;top:3em;height:4px;background:var(--line);border-radius:2px}.tl .fill{position:absolute;left:0;top:3em;height:4px;background:var(--act);border-radius:2px;transition:width 1s,background .3s}
+.tl .p{position:absolute;top:0;transform:translateX(-50%);text-align:center;font-size:.8em;white-space:nowrap}.tl .p:after{content:"";display:block;width:12px;height:12px;border-radius:50%;background:var(--ink);margin:.45em auto 0;border:2px solid var(--bg)}.tl .p small{position:absolute;top:4.6em;left:50%;transform:translateX(-50%);color:var(--mut)}
+.tl .rdy{position:absolute;top:6.3em;transform:translateX(-50%);transition:left 1s;font-size:1em}
+.insp{font-size:3em;letter-spacing:.1em;height:1.3em}.rl{padding:.25em .6em;border-radius:6px;border:1px solid var(--line);margin:.25em 0;transition:all .3s;font-size:.9em}.rl.on{background:var(--ink);color:#fff}
+ul{margin:.3em 0;padding-left:1.1em}li{margin:.25em 0}.flow{display:flex;align-items:center;gap:.6em;font-weight:700}.flow span{padding:.3em .8em;border-radius:99px;border:2px solid var(--ink)}.flow span.hl{background:var(--ink);color:#fff}
+.dch{display:flex;flex-wrap:wrap;gap:.3em}.dch span{font-size:.72em;border:1px solid var(--line);border-radius:6px;padding:.1em .45em;background:#fff;transition:all .3s}.dch span.hl{background:var(--act);color:#fff;border-color:var(--act)}
+</style></head><body>
+
+<section class="s"><div class="k">FDETHON 결선 · KIKUM (류지환 · 김상현) × STRATA</div>
+<h1 style="margin-top:9vh">유행이 확인된 품번에 집중하고,<br>시즌 말 재고는 줄인다.</h1>
+<div class="c" style="margin-top:4vh;max-width:70vw"><div class="k">대표 강태준의 의뢰</div>직원들이 같은 일을 다르게 이해하는 지점을 찾아 고치고, 팀이 떠난 뒤에도 회사가 서류와 예외를 스스로 처리하게 해 달라.</div>
+<div class="c" style="max-width:70vw;border-left:6px solid var(--ink)"><div class="k">문제 한 문장 · 15:39 공식 홈 등록</div><b>“기획MD가 유행 상품의 주문 급증과 공장 납기를 제때 맞추지 못해 팔 수 있을 때 품절되고, 늦게 입고한 재고가 영업이익을 깎습니다.”</b></div>
+<div class="src">출처: STRATA/REQUIREMENT.MD · data/validation/26FW-홈-영업이익-재조회.json &nbsp;|&nbsp; ← → 이동 · N 발표자 노트 · F 전체화면</div></section>
+
+<section class="s"><div class="k">② 진단</div><h2>이익은 네 곳에서 새고 있었다</h2>
+<div class="g g4" id="diag"></div><div class="c" id="diagD" style="min-height:17vh"></div>
+<div class="src">출처: data/validation/26FW-KPI-전환.md · 수익전환-병목.md · REQUIREMENT.MD (카드를 누르면 근거가 바뀝니다)</div></section>
+
+<section class="s"><div class="k">③ KPI 설계</div><h2>핵심은 영업이익, 품절과 재고가 지킨다</h2>
+<div class="g g3" style="flex:none"><div class="c" style="border-top:5px solid var(--ink)"><div class="k">핵심 KPI</div><b class="n">영업이익</b>시즌 117일(12/5~3/31), 같은 조건 무조치와의 차이(원)</div>
+<div class="c"><div class="k">보호 지표 1</div><b class="n">품절 상품·일</b>품절인 상품 수 × 일수의 시즌 합</div>
+<div class="c"><div class="k">보호 지표 2</div><b class="n">기말재고 · 평가손</b>남은 장수와 평가손 금액을 함께</div></div>
+<div class="c" style="flex:1"><div class="k">목표 범위(팀 결정) 시즌당 7억 ~ 14억 원 &nbsp; <span class="t d"><i></i>팀 결정</span> <span class="t f"><i></i>전망</span> <span class="t p"><i></i>미확정</span></div><div id="gauge" style="position:relative;height:11em;margin:1em 1.5em 0"></div>
+<div style="font-size:.85em;color:var(--mut)">왜 품절이 아니라 이익인가: 21FW 검증에서 두 품번 우선 검품은 품절을 952→802상품·일로 줄였지만 영업이익은 13,546,863원 줄었다. <span class="t v"><i></i>검증 #3965</span></div></div>
+<div class="src">출처: data/validation/인계-KPI-목표와근거.md 2·3절 · 26FW-KPI-전환.md · 수익전환-병목.md</div></section>
+
+<section class="s"><div class="k">④ 근거 카드 → 승인 → 반영</div><h2>승인 <span id="apN">7</span>/9 · 담당자 13/13</h2>
+<div class="flow"><span id="f1">근거 카드</span>→<span id="f2">승인</span>→<span id="f3">반영(변경 번호)</span></div>
+<div class="g g2"><div id="apL" style="display:flex;flex-direction:column;gap:.5vh"></div><div class="c" id="apD"></div></div>
+<div class="dch" id="dch"></div>
+<div class="src">출처: data/validation/26FW-KPI-전환.md · 수익전환-병목.md(15:34 재조회 13/13) · incidents/gd-la-2027/README.md · 3턴-기획전80-변경접수.json · 3턴-과잉재고-소화조치.json · 3턴-즉시발주-2차접수.json · REQUIREMENT.MD</div></section>
+
+<section class="s"><div class="k">⑤ 속보 대응 · GD 2027-02-20 LA 공연</div><h2>블랙 집업 코치 재킷 14,560장, 국내 2공장</h2>
+<div><button data-gd="0" class="on">계획</button> <button data-gd="1">2턴 확정 계산</button> <button data-gd="2">TF 보강 뒤</button> &nbsp;<span id="gdTag"></span></div>
+<div class="c"><div class="tl" id="tl"></div><div id="gdMsg" style="min-height:4.5em"></div></div>
+<div class="g g3" style="flex:none"><div class="c"><b class="n">14:52</b>근거 카드 승인 뒤 TF 네 팀 배치·착수 저장 <span class="t a"><i></i>확정 사실</span></div><div class="c"><b class="n">7,280장 × 2</b>로웰봉제 기존 코치 출고 실적의 두 배, 속보 규칙 한도</div><div class="c"><b class="n">8,815장</b>2공장이 유리해지는 최소 총판매량(가산 비용 전). 실수요는 미확인</div></div>
+<div class="src">출처: data/incidents/gd-la-2027/README.md · 긴급TF-샘플일정-접수.json(D015) · 긴급TF-샘플일정-2차접수.json(D016) · data/validation/공연-2턴-생산병목.json</div></section>
+
+<section class="s"><div class="k">⑥ 검증 래칫 · 회귀를 잡아낸 과정</div><h2>첫 수칙은 25FW에서 4.21억 → 2.90억으로 떨어졌다</h2>
+<div style="font-size:.9em">15:55 저장 → 15:58 25FW 공식 검증에서 “대기 12,000장 초과 3조” 줄이 이익을 깎음 → <b>승인 요청 중단</b> → 19FW·20FW에서 후보 15개 재비교 → 16:01:44 최종 저장 <span class="t v"><i></i>과거 시즌 검증</span></div>
+<div class="g" style="grid-template-columns:1.1fr 1fr"><div id="cand" style="display:flex;flex-direction:column;gap:2px;overflow:auto"></div>
+<div class="c"><b id="cName"></b><div id="cBars"></div><div style="font-size:.8em;color:var(--mut)">막대: 수칙이 없는 시즌 대비 영업이익 증가분(원). 세로선은 0. 시즌 영업이익 자체가 아니다.</div></div></div>
+<div class="src">출처: data/validation/인계-수칙-19-20FW-래칫.json · 인계-수칙-19-20FW-래칫-2차.json · 인계-KPI-목표와근거.md 0절 · 인계-수칙-25FW-줄별검증.json(#4497)</div></section>
+
+<section class="s"><div class="k">⑦ 인계 · 운영 수칙과 운영 에이전트</div><h2>시즌 첫날 검품 대기가 조 수를 정한다</h2>
+<div class="g g2"><div class="c"><div class="k">수칙 선택기 · 시즌 첫날 검품 대기</div><input id="sl" type="range" min="0" max="130000" step="10" value="26950" style="width:100%"><b class="n"><span id="slV"></span>장 → 검품 <span id="slN"></span>조</b><div class="insp" id="insp"></div>
+<div id="pre"></div><div class="rl" id="r3">대기 60,000장 초과 → 3조</div><div class="rl" id="r2">대기 0장 초과 → 2조</div><div class="rl" id="r1">그 밖(대기 없음) → 1조</div><div id="slE" style="font-size:.8em;color:var(--mut);min-height:3em"></div></div>
+<div class="c"><div class="k">항상 적용</div>검품 순서: 광고 상위 먼저 + 일부 공장 샘플 검품 · 정기 리오더 배수 0.8 · 예약 배송 끔 · 기획전·광고 예산은 회사 기본값
+<div class="k" style="margin-top:1.2vh">운영 에이전트 · 4시즌 × 3턴(0·27·58일) = 12턴</div><ul><li>서류: 라벨·품번·날짜를 대조해 기록, 모호하면 보류</li><li>하입 즉시 발주: 확정 노출·판매 급증 서류가 있는 품번만, 기존 재고·입고 예정을 먼저 뺌</li><li>합성 13개 사례 통과 · 25FW 공식 검증 기록 43·7·14건, 거절 0건</li></ul>
+<div class="k">하입 발주 수량 <span class="t v"><i></i>25FW 검증</span></div><div id="hype"></div></div></div>
+<div class="src">출처: data/validation/인계-KPI-목표와근거.md 0·4절 · agents/operations.md · data/validation/하입인계/운영진입점-결과.json</div></section>
+
+<section class="s"><div class="k">⑧ 결과와 한계</div><h2>무조치 대비, 턴마다 무엇이 바뀌었나 <button id="play">▶ 재생</button></h2>
+<div class="g g3" id="turns" style="flex:none"></div>
+<div class="g g2"><div class="c"><div class="k">인계 후 4시즌 영업이익 · 4/4 시즌 종료(16:26 조회, 시뮬레이션 값)</div><div class="g g4" id="hand" style="margin-top:.6vh"></div><div style="font-size:.8em;color:var(--mut);margin-top:.8vh">확정 실적: 27일 1,432,489,458원 · 58일 1,613,686,963원 <span class="t a"><i></i>확정 실적</span></div></div>
+<div class="c"><div class="k">한계</div><ul style="font-size:.85em"><li>최종 확정 7.71억 원으로 하한 7억은 넘었지만 상한 14억과는 멀다. 변경 32건이 함께 계산돼 개별 효과는 분리되지 않는다</li><li>기말재고는 11,659장 줄었지만 평가손은 767,768,693원으로 무조치보다 15,378,162원 많다(2턴 전망 때는 +116,704,484원)</li><li>60,000장 경계: 26,950~119,380장 사이 검증 없음. 19·20FW 첫날 신호는 읽을 수 없음</li><li>GD 준비 기한은 충족, 판매량·잔여 재고는 미확인. 서류 순처리율 25FW 검증 30%·0%(#4497)</li></ul></div></div>
+<div class="src">출처: data/validation/26FW-KPI-1턴.json · 26FW-KPI-2턴.json · 인계-KPI-목표와근거.md 3·5·6절 · 인계-수칙-25FW-줄별검증.json · 최종 확정값은 GET /state 16:19 조회(인계 세션 전달)·공식 홈 「이번 시즌 결과」 · 인계 후 시즌 값은 GET /api/years/live 16:26 조회(시즌 117일째 영업이익, data/validation/인계후-4시즌-live-조회.json)</div></section>
+
+<section class="s"><div class="k">⑨ 떠난 뒤에도 회사가 스스로 돌리는 법</div><h2>바꾸기 전에 지난 시즌에서 먼저 돌린다</h2>
+<div class="g g3"><div class="c"><b class="n">1 · 원장에서 읽는다</b>지난 시즌 사실은 구 ERP 원장으로 확인하고, 없으면 기억으로 채우지 않고 ‘미확인’으로 둔다.</div>
+<div class="c"><b class="n">2 · 래칫을 통과시킨다</b>수칙·조치는 과거 시즌 공식 검증 번호가 있어야 승인 요청한다. 이익이 떨어지면 멈추고 다시 쓴다.</div>
+<div class="c"><b class="n">3 · 함께 좋아질 때만</b>영업이익이 늘고 품절·기말재고·평가손이 나빠지지 않을 때만 반영한다.</div></div>
+<div class="c"><div class="k">운영 주기</div><div class="flow" style="flex-wrap:wrap;font-weight:400"><span>시즌 첫날: 수칙이 신호를 읽음</span>→<span>0·27·58일: 에이전트 턴</span>→<span>매주: 기획MD 판매·보충안</span>→<span>4주마다: MD 회의(MD팀장→재무팀장→대표)</span></div></div>
+<h1 style="font-size:1.6em">사람이 바뀌어도 같은 숫자를 보고 같은 결정을 내리는 회사.</h1>
+<div class="src">출처: AGENTS.md · data/validation/장기KPI-운영.md · agents/operations.md · 인계-KPI-목표와근거.md</div></section>
+
+<div id="prog"></div><div id="hud"><span id="pg"></span><span id="tm">00:00 / 07:00</span><span id="cue"></span><span style="margin-left:auto">확정 실적 · 전망 · 과거 시즌 검증 · 미확정을 라벨로 구분</span></div><div id="notes"></div>
+<script>
+/* ===== 값만 바꿔 넣는 곳: null 은 화면에 "미확정"으로 표시된다 ===== */
+const DATA={
+ target:{lo:7e8,hi:14e8},
+ noAction:{profit:289381918,stockout:1115,inv:188540,writedown:752390531},
+ turns:[{label:"1턴 확정(14:45) 시점 전망",profit:289381918,stockout:1115,inv:188540},
+        {label:"2턴 확정(15:30) 시점 전망",profit:403468880,stockout:1077,inv:183634},
+        {label:"최종 확정(16:15)",profit:770884535,stockout:916,inv:176881}],   // ← 16:15 확정값
+ finalNoAction:{profit:289381918,stockout:1115,inv:188540},                     // ← 최종 무조치(바뀌면 입력)
+ gd:{finalReady:true,finalSampleLateDays:0},                           // ← true/false, 일수
+ handoff:[{s:"27FW",profit:1022130491},{s:"28FW",profit:-389192510},{s:"29FW",profit:830977701},{s:"30FW",profit:166601616}], // ← 인계 후 결과
+ cands:[["최종: 대기 조건부 3·2·1조, 기획전 기본값",1550397446,16472098],["대기 있으면 3조·없으면 1조",1550397446,16472098],["대기 있으면 2조·없으면 1조",1480386469,16472098],["최종 + 대기 없을 때 기획전 0.8",1550397446,-84622653],["기획전 1.0 · 2조 고정 (16:00 1차 선택)",1480386469,-124367605],["15:55 첫 수칙: 대기 12,000장 초과 3조·아니면 2조",1401816354,-227998173],["첫 수칙 기본형: 2조 고정·기획전 0.8",1338019483,-227998173],["리오더 배수 1.0",1338019483,-237567994],["리오더 배수 1.2",1338019483,-247137815],["2조만(다른 줄 없음)",1214188897,-135264296],["리오더 배수 0.6",1338019483,-268669913],["3조 고정",1401816354,-376198173],["입고 순 검품",1080769703,-228169727],["기획전 0.6",1185272092,-340842951],["광고 예산 0.8 (20FW 미실행)",1000378511,null]],
+ hype:[[300,-341229,"#4303"],[1584,11038310,"#4375"],[3168,48804939,"#4310 · 재고 +380장"],[6336,48582662,"#4321 · 재고 +2,598장"]]
+};
+const NOTES=[
+[30,"STRATA 대표의 의뢰는 두 가지였습니다. 직원들이 같은 일을 다르게 이해하는 지점을 고칠 것, 그리고 저희가 떠난 뒤에도 회사가 스스로 돌아가게 할 것. 저희가 찾은 문제는 한 문장입니다. 유행 상품을 팔 수 있을 때 못 팔고, 늦게 들어온 재고가 이익을 깎는다."],
+[45,"진단에서 병목 네 곳을 찾았습니다. 결재는 7일이 걸렸고, 검품 창고에는 14,377장이 대기하는 동안 판매가 0장이었습니다. MA-1의 다음 정기발주는 시즌이 끝난 4월 18일에 출고될 예정이었습니다. 사이즈 재배분은 검증에서 품절이 그대로여서 고치지 않았습니다. 고치지 않은 것도 진단입니다."],
+[45,"처음 KPI는 품절 일수였습니다. 그런데 검증에서 품절을 150일 줄인 조치가 이익을 1,354만 원 깎았습니다. 그래서 핵심을 영업이익으로 바꾸고, 품절과 기말재고·평가손을 보호 지표로 붙였습니다. 목표는 시즌당 7억에서 14억. 2턴 전망은 4.03억이었고, 최종 확정은 7.71억으로 하한을 넘었습니다."],
+[45,"모든 변경은 근거 카드에서 시작했습니다. 담당자에게 원장의 같은 행을 보여 주고 승인을 받았습니다. 재무에는 선금 실지급액을, 마케팅에는 할인이 있던 날과 없던 날의 판매를 보여 줬습니다. 승인 9개 전부, 담당자 확인 13건 전부를 받았고 변경 32건이 번호로 남았습니다."],
+[50,"시즌 중 속보가 왔습니다. GD가 2월 20일 LA 공연에서 블랙 아우터를 입습니다. 14시 52분에 코치 재킷 14,560장, 국내 2공장으로 착수했습니다. 2턴 계산에서 샘플이 3일 늦어 준비 기한을 이틀 넘긴다는 결과가 나왔고, 긴급 리오더 TF를 2명에서 5명으로 보강했습니다. 최종 확정에서 준비 기한을 맞췄습니다."],
+[55,"인계 직전 첫 수칙을 저장했는데, 25FW 검증에서 이익이 4.21억에서 2.90억으로 떨어졌습니다. 승인 요청을 멈추고 19FW·20FW에서 후보 15개를 다시 돌렸습니다. 첫 수칙은 20FW에서 2.28억 손실이었고, 최종 수칙은 두 시즌 합계 15.7억입니다. 후보를 눌러 보시면 값이 바뀝니다."],
+[50,"인계한 수칙은 단순합니다. 시즌 첫날 검품 대기가 6만 장을 넘으면 3조, 조금이라도 있으면 2조, 없으면 1조. 대기가 없는 시즌에 조를 늘리면 하루 130만 원이 그대로 비용이었습니다. 에이전트는 서류를 기록하고, 노출이 확인된 품번만 즉시 발주합니다. 3,168장을 넘기면 이익은 그대로고 재고만 남았습니다."],
+[45,"결과입니다. 최종 확정 영업이익은 7.71억, 무조치 2.89억보다 4.82억 많습니다. 품절은 1,115일에서 916일로, 기말재고는 11,659장 줄었습니다. 2턴 시점에는 차이가 1.14억이었습니다. 인계 4시즌은 화면의 값 그대로 말씀드립니다. 한계도 그대로 적었습니다."],
+[35,"저희가 남긴 것은 세 가지 습관입니다. 숫자는 원장에서 읽고, 바꾸기 전에 지난 시즌에서 먼저 돌리고, 이익과 보호 지표가 함께 좋아질 때만 반영한다. 사람이 바뀌어도 같은 숫자를 보고 같은 결정을 내리는 회사. 감사합니다."]];
+const $=s=>document.querySelector(s),W=n=>n==null?"미확정":n.toLocaleString("ko-KR"),EOK=n=>n==null?"미확정":(n<0?"−":"+")+(Math.abs(n)/1e8).toFixed(2)+"억";
+const S=[...document.querySelectorAll(".s")];let cur=0,t0=null;
+function go(i){cur=Math.max(0,Math.min(S.length-1,i));S.forEach((e,k)=>e.classList.toggle("on",k===cur));$("#prog").style.width=(cur+1)/S.length*100+"%";$("#pg").textContent=(cur+1)+" / "+S.length;
+ const cum=NOTES.slice(0,cur+1).reduce((a,n)=>a+n[0],0);$("#cue").textContent="이 장 "+NOTES[cur][0]+"초 · 누적 목표 "+Math.floor(cum/60)+":"+String(cum%60).padStart(2,"0");
+ $("#notes").innerHTML="<b>발표자 노트 · "+NOTES[cur][0]+"초</b><br>"+NOTES[cur][1];try{history.replaceState(null,"","#"+(cur+1))}catch(e){}if(cur>0&&!t0)t0=Date.now();(ENTER[cur]||(()=>{}))()}
+setInterval(()=>{if(!t0)return;const s=Math.floor((Date.now()-t0)/1000);$("#tm").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")+" / 07:00";$("#tm").style.color=s>420?"var(--neg)":""},500);
+addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"&&(e.key==="ArrowLeft"||e.key==="ArrowRight"))return;if(["ArrowRight"," ","PageDown"].includes(e.key))go(cur+1);else if(["ArrowLeft","PageUp"].includes(e.key))go(cur-1);else if(e.key==="Home")go(0);else if(e.key==="End")go(S.length-1);else if(e.key==="n"||e.key==="N")$("#notes").classList.toggle("on");else if(e.key==="f"||e.key==="F")document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();else if(e.key==="r"||e.key==="R")t0=null});
+/* ② 진단 */
+const DG=[["결재 지연","7일 → 2일","후디 리오더: 11/30 재무 승인 → 12/2 대표 승인 → 12/3 생산의 공장 통보. D009로 정기 리오더 결재 기간을 7일에서 2일로 줄였다(14:55:48).","a","원본 서류"],
+["사이즈","품절 1,328 → 1,328","11/29 후디 검정 M 매장 문의가 있었지만, 24FW 검증 #3934·#3935에서 후디 재배분 전후 품절은 1,328상품·일로 같았고 이익은 +1,149,907원. 26FW 적용은 보류했다.","v","검증 #3934·#3935"],
+["검품 대기","14,377장 · 판매 0장","12/27 에센셜 헤비 티 14,377장이 검품을 기다리는 동안 판매 0장·품절. D010 우선 검품 뒤 재계산: 같은 날 판매 0→184장, 대기 14,377→9,877장.","a","확정 실적"],
+["늦은 입고","출고 예정 4/18","MA-1 신규 정기발주는 시즌 종료(3/31) 뒤 4/18 출고 예정. 24FW에서 같은 주문을 막아 +216,897,272원(#4015→#4019), 22FW +86,450,683원(#3961→#4020). D013으로 신규 정기발주만 중지.","v","검증 #4019 · #4020"]];
+$("#diag").innerHTML=DG.map((d,i)=>`<button class="c" data-i="${i}" style="text-align:left"><div class="k">병목 ${i+1}</div><b class="n">${d[0]}</b>${d[1]}</button>`).join("");
+function dg(i){document.querySelectorAll("#diag button").forEach((b,k)=>b.classList.toggle("on",k===i));$("#diagD").innerHTML=`<span class="t ${DG[i][3]}"><i></i>${DG[i][4]}</span><div style="margin-top:.5em">${DG[i][2]}</div>`}
+$("#diag").onclick=e=>{const b=e.target.closest("button");if(b)dg(+b.dataset.i)};dg(2);
+/* ③ 게이지 */
+function gauge(){const M=16e8,x=v=>v/M*100,f=DATA.turns[2].profit,t=DATA.target;
+ $("#gauge").innerHTML=`<div style="position:absolute;left:0;right:0;top:4em;height:1.2em;background:var(--line);border-radius:4px"></div>
+ <div style="position:absolute;left:${x(t.lo)}%;width:${x(t.hi-t.lo)}%;top:3.6em;height:2em;background:rgba(21,23,26,.14);border:2px solid var(--ink);border-radius:4px"></div>
+ <div style="position:absolute;left:${x(t.lo)}%;top:6em;transform:translateX(-50%);font-size:.8em">하한 7억</div><div style="position:absolute;left:${x(t.hi)}%;top:6em;transform:translateX(-50%);font-size:.8em">상한 14억</div>
+ <div class="mk" data-x="${x(DATA.noAction.profit)}" style="position:absolute;left:0;top:.2em;transition:left 1s;transform:translateX(-50%);text-align:center;font-size:.8em;white-space:nowrap">무조치 2.89억<div style="width:3px;height:4.8em;background:var(--pend);margin:0 auto"></div></div>
+ <div class="mk" data-x="${x(DATA.turns[1].profit)}" style="position:absolute;left:0;top:1.6em;transition:left 1.2s;transform:translateX(-10%);font-size:.8em;white-space:nowrap"><b>2턴 전망 4.03억</b><div style="width:4px;height:3.4em;background:var(--fc)"></div></div>
+ ${f==null?`<div style="position:absolute;right:0;top:0;font-size:.85em"><span class="t p"><i></i>16:15 최종 확정: 미확정</span></div>`:`<div class="mk" data-x="${x(f)}" style="position:absolute;left:0;top:7.9em;transition:left 1.4s;transform:translateX(-50%);font-size:.85em;white-space:nowrap"><div style="width:5px;height:0"></div><b>▲ 최종 확정 ${(f/1e8).toFixed(2)}억</b></div>`}`;
+ setTimeout(()=>document.querySelectorAll("#gauge .mk").forEach(m=>m.style.left=m.dataset.x+"%"),80)}
+/* ④ 승인 */
+const AP=[["석영모 · 재무·회계","14:55","같은 리오더 건의 10/28 선금 실지급 31,003,875원과 12/18 예정 잔금 72,349,200원","리오더 수량 변경 승인 (8/9)",["D009","D013","D017"],8],
+["윤서진 · 마케팅·PR","14:57","무신사 같은 후디 11/17·11/24 각 32장. 브랜드 할인 0원 vs 384,256원, 순매출 2,528,000원 vs 2,143,744원","기획전 참여 승인 → 9/9",["D011","D012","D014"],9],
+["이도겸 · QC","15:02 반영","같은 상품의 두 날짜 검품 대기. 21FW 검증 #3970: 품절 −95상품·일, 이익 +4,235,996원","검품 승인 → 에센셜 헤비 티 한 품번만 우선",["D010"],9],
+["박준혁 · MD","TF","후디 검정 M 재고 0장과 같은 품번 재입고 문의 RV010943","예약·미배송 관리 TF 승인",["D001~D004"],9],
+["최동민 · 생산","14:52","생산진척표 같은 초도 오더: 6/28 오더 · 7/28 완성","공연 착용 상품 승인",["D005~D008","D015","D016"],9]];
+const DS=["D001~D004|TF 네 팀 배치","D005~D008|공연 코치·2공장·14,560장·착수","D009|결재 7→2일","D010|헤비 티 검품 우선","D011|하프집업 광고비 0","D012|MA-1 광고비 0","D013|MA-1 신규 정기발주 중지","D014|기획전 참여율 0.8","D015|긴급 TF 3명","D016|긴급 TF 5명","D017|리오더 배수 0.8","D018|코치 재킷 1,500장 즉시 발주","D019|후디 1,000장 즉시 발주","D020~D029|재고일수 120일 이상 6품번 기획전·광고(과거 검증 없이 접수)","D030~D032|즉시 발주 2차"];
+$("#apL").innerHTML=AP.map((a,i)=>`<button data-i="${i}" style="text-align:left">${a[0]} <small style="color:inherit;opacity:.7">${a[1]}</small></button>`).join("");
+$("#dch").innerHTML=DS.map(d=>{const[a,b]=d.split("|");return`<span data-d="${a}"><b>${a}</b> ${b}</span>`}).join("");
+function ap(i){const a=AP[i];document.querySelectorAll("#apL button").forEach((b,k)=>b.classList.toggle("on",k===i));
+ $("#apD").innerHTML=`<div class="k">근거 카드</div>${a[2]}<div class="k" style="margin-top:.8em">승인</div>${a[3]}<div class="k" style="margin-top:.8em">반영</div>${a[4].join(" · ")}`;
+ ["#f1","#f2","#f3"].forEach((f,k)=>{$(f).classList.remove("hl");setTimeout(()=>$(f).classList.add("hl"),200+k*350)});
+ document.querySelectorAll("#dch span").forEach(s=>s.classList.toggle("hl",a[4].includes(s.dataset.d)));$("#apN").textContent=a[5]}
+$("#apL").onclick=e=>{const b=e.target.closest("button");if(b)ap(+b.dataset.i)};
+/* ⑤ GD: 1/1=0 … 2/20=50일 */
+const POS={0:0,45:58,46:70,47:77,48:84,50:100},px=d=>POS[d]*0.94+3;const TP=[[0,"1/1","보도·착수"],[45,"2/15","생산 완료 예상"],[46,"2/16","준비 기한"],[50,"2/20","LA 공연"]];
+$("#tl").innerHTML=`<div class="ln"></div><div class="fill" id="tlF" style="width:0"></div>`+TP.map(p=>`<div class="p" style="left:${px(p[0])}%"><b>${p[1]}</b><small>${p[2]}</small></div>`).join("")+`<div class="rdy" id="rdy" style="left:3%">📦</div>`;
+function gd(m){document.querySelectorAll("[data-gd]").forEach(b=>b.classList.toggle("on",+b.dataset.gd===m));const F=$("#tlF"),R=$("#rdy"),g=DATA.gd;
+ const set=(d,c)=>{F.style.width=px(d)+"%";F.style.background=c;R.style.left=px(d)+"%"};
+ if(m===0){set(45,"var(--act)");$("#gdTag").innerHTML='<span class="t d"><i></i>계획(샘플 지연 없음 가정)</span>';$("#gdMsg").innerHTML="1/1 기사 공개와 함께 긴급 리오더 TF가 바로 착수. 45일 생산이면 2/15 완료, 준비 기한 2/16까지 여유 1일."}
+ if(m===1){set(48,"var(--neg)");$("#gdTag").innerHTML='<span class="t f"><i></i>전망 · 2턴 확정 계산(15:30)</span>';$("#gdMsg").innerHTML="<b>샘플 3일 지연 → 준비 기한을 이틀 넘김</b>(산술상 2/18, 공식 실입고일 아님). 공식 화면: 샘플 일정은 긴급 리오더 TF의 일손에 달려 있다. 당시 TF 2명."}
+ if(m===2){const ok=g.finalReady;set(ok===true?46:ok===false?48:47,ok===true?"var(--ok)":ok===false?"var(--neg)":"var(--pend)");$("#gdTag").innerHTML=ok==null?'<span class="t p"><i></i>미확정 · 16:15 확정에서 확인</span>':'<span class="t a"><i></i>최종 확정</span>';
+  $("#gdMsg").innerHTML="D015(15:45) 김시온 추가 → 3명, D016(15:57) 윤가영·권수영 추가 → <b>5명</b>. 수량·공장은 그대로. "+(ok==null?"샘플 지연이 줄었는지는 <b>미확정</b>.":ok?"<b>준비 기한을 맞췄다.</b>":"<b>준비 기한을 맞추지 못했다</b>"+(g.finalSampleLateDays!=null?"(샘플 "+g.finalSampleLateDays+"일 지연).":"."))}}
+document.querySelectorAll("[data-gd]").forEach(b=>b.onclick=()=>gd(+b.dataset.gd));
+/* ⑥ 후보 막대: 축 −4억 ~ +16억, 0은 20% 지점 */
+const mx=Math.max(...DATA.cands.map(c=>c[1]+(c[2]||0)));
+$("#cand").innerHTML=DATA.cands.map((c,i)=>`<button data-i="${i}" style="text-align:left;font-size:.78em;padding:.18em .6em;display:grid;grid-template-columns:1fr 5.5em;gap:.5em"><span>${c[0]}</span><span class="num">${c[2]==null?"—":EOK(c[1]+c[2])}</span></button>`).join("");
+$("#cBars").innerHTML=["19FW","20FW","합계"].map((l,i)=>`<div class="row"><span>${l}</span><div class="track"><div class="bar" id="cb${i}" style="width:0;margin-left:20%"></div></div><span class="num" id="cv${i}"></span></div>`).join("");
+function cand(i){const c=DATA.cands[i];document.querySelectorAll("#cand button").forEach((b,k)=>b.classList.toggle("on",k===i));$("#cName").textContent=c[0];
+ [c[1],c[2],c[2]==null?null:c[1]+c[2]].forEach((v,k)=>{const b=$("#cb"+k);if(v==null){b.style.width="0";$("#cv"+k).textContent="미실행";return}
+  const w=Math.max(Math.abs(v)/20e8*100,.4);b.style.width=w+"%";b.style.marginLeft=(v<0?20-w:20)+"%";b.style.background=v<0?"var(--neg)":"var(--act)";$("#cv"+k).textContent=(v<0?"−":"+")+W(Math.abs(v))+"원"})}
+$("#cand").onclick=e=>{const b=e.target.closest("button");if(b)cand(+b.dataset.i)};
+/* ⑦ 수칙 선택기 */
+const PRE=[["22·24·26FW",0],["23FW",23170],["25FW",26950],["21FW",119380]];
+$("#pre").innerHTML=PRE.map(p=>`<button data-v="${p[1]}" style="font-size:.8em">${p[0]} ${W(p[1])}장</button>`).join(" ");
+function sl(){const v=+$("#sl").value,n=v>60000?3:v>0?2:1;$("#slV").textContent=W(v);$("#slN").textContent=n;$("#insp").textContent="👷".repeat(n);[1,2,3].forEach(k=>$("#r"+k).classList.toggle("on",k===n));
+ $("#slE").innerHTML=v===0?"대기가 없는 시즌에 조를 늘리면 조당 하루 130만 원이 그대로 비용이 됐다.":v>60000?"21FW(119,380장): 3조 #4222 +300,662,572원 <span class='t v'><i></i>검증</span>":v>26950?"⚠ 26,950장~119,380장 사이는 검증이 없다. 60,000장 경계는 두 시즌 사이에 둔 값.":"25FW(26,950장): 2조 #4178 +457,075,421원 <span class='t v'><i></i>검증</span>"}
+$("#sl").oninput=sl;$("#pre").onclick=e=>{const b=e.target.closest("button");if(b){$("#sl").value=b.dataset.v;sl()}};
+$("#hype").innerHTML=DATA.hype.map(h=>`<div class="row" style="grid-template-columns:4.5em 1fr 12em;margin:.2em 0;font-size:.8em"><span class="num">${W(h[0])}장</span><div style="background:none"><div class="bar" style="height:1em;width:${Math.max(Math.abs(h[1])/48804939*100,1)}%;background:${h[1]<0?"var(--neg)":"var(--sim)"}"></div></div><span>${(h[1]<0?"−":"+")+W(Math.abs(h[1]))}원 ${h[2]}</span></div>`).join("");
+/* ⑧ 턴별 변화 */
+const MET=[["영업이익(117일)","profit",v=>(v/1e8).toFixed(2)+"억 원",6e8,1],["품절 상품·일","stockout",v=>W(v),1200,-1],["기말재고","inv",v=>W(v)+"장",200000,-1]];let tstep=1,tint;
+function turns(){const T=DATA.turns[tstep],fin=tstep===2;$("#turns").innerHTML=MET.map(m=>{const v=T[m[1]],na=(fin&&DATA.finalNoAction[m[1]]!=null?DATA.finalNoAction[m[1]]:DATA.noAction[m[1]]),d=v==null?null:v-na,good=d==null?null:d*m[4]>0;
+ return`<div class="c"><div class="k">${m[0]}</div><div style="font-size:.75em;color:var(--mut)">${T.label} <span class="t ${v==null?"p":fin?"a":"f"}"><i></i>${v==null?"미확정":fin?"확정 실적":"전망"}</span></div>
+ <div class="row" style="grid-template-columns:4em 1fr 7em"><span>무조치</span><div><div class="bar" style="background:var(--pend);width:${na/m[3]*100}%"></div></div><span class="num">${m[2](na)}</span></div>
+ <div class="row" style="grid-template-columns:4em 1fr 7em"><span><b>KIKUM</b></span><div><div class="bar" style="width:${v==null?0:v/m[3]*100}%;${v==null?"border:2px dashed var(--pend);background:none;width:30%":""}"></div></div><span class="num"><b>${v==null?"미확정":m[2](v)}</b></span></div>
+ <div style="font-size:.85em">${d==null?"차이: 미확정":d===0?"차이 0 (조치 반영 전)":"무조치 대비 <b>"+(d>0?"+":"−")+W(Math.abs(d))+(m[1]==="profit"?"원":"")+"</b> "+(good?"▲ 개선":"▼ 악화")}</div></div>`}).join("");
+ $("#hand").innerHTML=DATA.handoff.map(h=>`<div class="c" style="text-align:center;padding:.6vh .3vw"><div class="k">${h.s}</div><b>${h.profit==null?"미확정":(h.profit/1e8).toFixed(2)+"억"}</b></div>`).join("")}
+$("#play").onclick=()=>{clearInterval(tint);tstep=0;turns();tint=setInterval(()=>{tstep++;turns();if(tstep>=2)clearInterval(tint)},1600)};
+const ENTER={2:gauge,3:()=>ap(1),4:()=>{gd(0);setTimeout(()=>gd(1),1400)},5:()=>{cand(5);setTimeout(()=>cand(0),1600)},6:sl,7:()=>$("#play").onclick()};
+turns();go((+location.hash.slice(1)||1)-1);
+</script></body></html>
